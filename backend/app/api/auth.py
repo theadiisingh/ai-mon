@@ -19,7 +19,10 @@ from loguru import logger
 router = APIRouter()
 
 # Rate limiter for login endpoint
-limiter = Limiter(key_func=get_remote_address)
+# Keep brute-force protection in production. Disabling it in development also
+# prevents local users and the in-process test suite (all seen as 127.0.0.1)
+# from rate-limiting one another.
+limiter = Limiter(key_func=get_remote_address, enabled=settings.is_production)
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)

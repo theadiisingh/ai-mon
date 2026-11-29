@@ -1,124 +1,51 @@
 import { Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { Activity, ArrowUpRight, Plus } from 'lucide-react'
 import { ApiEndpoint } from '../../types/api'
 import StatusBadge from './StatusBadge'
-import { formatPercentage, formatDuration, formatDateTime } from '../../utils/formatters'
-import { Plus, Activity } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { formatDateTime, formatDuration, formatPercentage } from '../../utils/formatters'
 
-interface ApiTableProps {
-  apis: ApiEndpoint[]
-}
+interface ApiTableProps { apis: ApiEndpoint[] }
 
 export default function ApiTable({ apis }: ApiTableProps) {
   if (apis.length === 0) {
     return (
-      <motion.div 
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        className="card p-12 text-center flex flex-col items-center justify-center border-dashed border border-white/5"
-      >
-        {/* Professional empty state illustration */}
-        <div className="relative mb-6">
-          <div className="w-16 h-16 bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl flex items-center justify-center border border-primary/10">
-            <Activity className="w-7 h-7 text-primary" />
-          </div>
-          <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-surface-800 rounded-lg border border-white/5 flex items-center justify-center">
-            <Plus className="w-3 h-3 text-content-tertiary" />
-          </div>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card flex flex-col items-center justify-center p-10 text-center sm:p-14">
+        <div className="relative mb-6 flex h-16 w-16 items-center justify-center rounded-[22px] bg-primary text-content-inverse shadow-[0_18px_45px_rgba(9,9,11,.18)]">
+          <Activity className="h-6 w-6" />
+          <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-surface-800 bg-surface-200 text-content-primary"><Plus className="h-3 w-3" /></span>
         </div>
-        
-        <h3 className="text-base font-semibold text-content-primary mb-2">No endpoints registered</h3>
-        <p className="text-sm text-content-tertiary max-w-xs mb-6">
-          Start monitoring your APIs by adding your first endpoint. We'll track uptime, latency, and performance.
-        </p>
-        <Link 
-          to="/apis/new" 
-          className="btn btn-primary text-sm px-5 py-2.5 flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          Add Your First Endpoint
-        </Link>
+        <h3 className="text-xl font-semibold tracking-[-0.04em] text-content-primary">Your workspace is quiet</h3>
+        <p className="mt-2 max-w-sm text-sm leading-6 text-content-tertiary">Add a service to begin tracking uptime, latency and health-check history.</p>
+        <Link to="/apis/new" className="btn btn-primary mt-6"><Plus className="h-4 w-4" />Add your first endpoint</Link>
       </motion.div>
     )
   }
 
-  const getMethodStyle = (method: string) => {
-    const baseStyle = 'bg-primary/10 border-primary/20'
-    const methodColors: Record<string, string> = {
-      GET: 'text-blue-400 border-blue-500/20 bg-blue-500/10',
-      POST: 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10',
-      PUT: 'text-amber-400 border-amber-500/20 bg-amber-500/10',
-      DELETE: 'text-red-400 border-red-500/20 bg-red-500/10',
-      PATCH: 'text-purple-400 border-purple-500/20 bg-purple-500/10',
-    }
-    return methodColors[method] || baseStyle
-  }
-
   return (
-    <div className="card overflow-hidden" style={{ boxShadow: '0 4px 24px rgba(0, 0, 0, 0.15)' }}>
+    <div className="card overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-white/5">
-          <thead className="bg-surface-800/40 backdrop-blur-sm">
+        <table className="min-w-full">
+          <thead className="border-b border-border/10 bg-surface-800/30">
             <tr>
-              <th className="table-header">Endpoint</th>
-              <th className="table-header">Method</th>
-              <th className="table-header">URL</th>
-              <th className="table-header">Status</th>
-              <th className="table-header">Uptime</th>
-              <th className="table-header">Avg Response</th>
-              <th className="table-header">Last Check</th>
-              <th className="table-header text-right">Actions</th>
+              <th className="table-header">Endpoint</th><th className="table-header">Method</th><th className="table-header">Status</th>
+              <th className="table-header">Uptime</th><th className="table-header">Response</th><th className="table-header">Last check</th>
+              <th className="table-header"><span className="sr-only">Open</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5 bg-surface-800/20">
+          <tbody className="divide-y divide-border/10">
             {apis.map((api, index) => (
-              <motion.tr 
-                key={api.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.03, duration: 0.15 }}
-                className="hover:bg-white/[0.02] transition-colors duration-150 group"
-              >
-                <td className="table-cell whitespace-nowrap">
-                  <div className="text-sm font-medium text-content-primary group-hover:text-primary transition-colors duration-150">{api.name}</div>
+              <motion.tr key={api.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.035 }} className="group transition-colors duration-240 hover:bg-surface-800/30">
+                <td className="table-cell min-w-[240px]">
+                  <p className="font-semibold text-content-primary">{api.name}</p>
+                  <p className="mt-1 max-w-[300px] truncate font-mono text-xs text-content-tertiary">{api.url}</p>
                 </td>
-                <td className="table-cell whitespace-nowrap">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-semibold font-mono-nums border ${getMethodStyle(api.method)}`}>
-                    {api.method}
-                  </span>
-                </td>
-                <td className="table-cell">
-                  <div className="text-xs text-content-tertiary font-mono-nums truncate max-w-[200px]">
-                    {api.url}
-                  </div>
-                </td>
-                <td className="table-cell whitespace-nowrap">
-                  <StatusBadge status={!api.status ? 'unknown' : api.status === 'DOWN' ? 'down' : 'up'} />
-                </td>
-                <td className="table-cell whitespace-nowrap">
-                  <span className={`text-xs font-mono-nums font-medium ${
-                    api.uptime_percentage >= 99 ? 'text-emerald-500' :
-                    api.uptime_percentage >= 95 ? 'text-amber-500' :
-                      'text-red-500'
-                  }`}>
-                    {formatPercentage(api.uptime_percentage)}
-                  </span>
-                </td>
-                <td className="table-cell whitespace-nowrap text-xs text-content-tertiary font-mono-nums">
-                  {api.avg_response_time ? formatDuration(api.avg_response_time) : '-'}
-                </td>
-                <td className="table-cell whitespace-nowrap text-xs text-content-tertiary font-mono-nums">
-                  {api.updated_at ? formatDateTime(api.updated_at) : '-'}
-                </td>
-                <td className="table-cell whitespace-nowrap text-right text-xs">
-                  <Link 
-                    to={`/apis/${api.id}`} 
-                    className="text-primary hover:text-primary-light transition-colors duration-150 font-medium inline-flex items-center gap-1"
-                  >
-                    View
-                  </Link>
-                </td>
+                <td className="table-cell"><span className="inline-flex rounded-full border border-border/10 bg-surface-200/60 px-2.5 py-1 font-mono text-xs font-semibold text-content-secondary">{api.method}</span></td>
+                <td className="table-cell"><StatusBadge status={!api.status ? 'unknown' : api.status === 'DOWN' ? 'down' : 'up'} /></td>
+                <td className="table-cell whitespace-nowrap font-mono text-xs font-semibold text-content-primary">{formatPercentage(api.uptime_percentage)}</td>
+                <td className="table-cell whitespace-nowrap font-mono text-xs">{api.avg_response_time ? formatDuration(api.avg_response_time) : '—'}</td>
+                <td className="table-cell whitespace-nowrap text-xs">{api.last_checked_at ? formatDateTime(api.last_checked_at) : 'Not checked'}</td>
+                <td className="table-cell text-right"><Link to={`/apis/${api.id}`} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-content-inverse transition-transform duration-240 group-hover:scale-105" aria-label={`Open ${api.name}`}><ArrowUpRight className="h-4 w-4" /></Link></td>
               </motion.tr>
             ))}
           </tbody>
@@ -127,4 +54,3 @@ export default function ApiTable({ apis }: ApiTableProps) {
     </div>
   )
 }
-

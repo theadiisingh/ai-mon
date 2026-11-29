@@ -1,217 +1,144 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { motion, Variants } from 'framer-motion'
+import { Activity, AlertCircle, ArrowUpRight, Clock3, Plus, RefreshCw, Server } from 'lucide-react'
 import { apiApi } from '../api/apiApi'
 import { metricsApi } from '../api/metricsApi'
 import ApiTable from '../components/dashboard/ApiTable'
 import StatCard from '../components/dashboard/StatCard'
-import { formatPercentage, getUptimeStatus } from '../utils/formatters'
+import { formatPercentage } from '../utils/formatters'
 import { useAuth } from '../hooks/useAuth'
-import { Activity, Server, Clock, Zap, Plus, RefreshCw, AlertCircle } from 'lucide-react'
-import { motion, Variants } from 'framer-motion'
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05
-    }
-  }
+  show: { opacity: 1, transition: { staggerChildren: 0.06 } },
 }
 
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.4, 0, 0.2, 1] } }
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.34, ease: [0.22, 1, 0.36, 1] } },
 }
 
 export default function DashboardPage() {
   const { isAuthenticated, loading: authLoading } = useAuth()
-
-  // Fetch endpoints list for the table
   const { data: apisData, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['apis'],
-    queryFn: async () => {
-      const response = await apiApi.list()
-      return response.data
-    },
+    queryFn: async () => (await apiApi.list()).data,
     enabled: isAuthenticated && !authLoading,
   })
-
-  // Fetch aggregated metrics from backend - NO calculation in frontend
   const { data: metricsData } = useQuery({
     queryKey: ['metrics', 'overview', 'all'],
-    queryFn: async () => {
-      const response = await metricsApi.getMetrics(undefined, 24)
-      return response.data
-    },
+    queryFn: async () => (await metricsApi.getMetrics(undefined, 24)).data,
     enabled: isAuthenticated && !authLoading,
   })
 
   const apis = apisData?.items || []
   const totalApis = apis.length
   const activeApis = apis.filter((api) => api.is_active).length
-
-  // Get uptime directly from backend - NO calculation
+  const downApis = apis.filter((api) => api.status === 'DOWN').length
   const avgUptime = metricsData?.uptime_percentage ?? 0
   const avgResponseTime = metricsData?.avg_response_time ?? 0
-
-  // Get uptime status for color using centralized utility
-  const uptimeStatus = getUptimeStatus(avgUptime)
-
-  const handleRefresh = () => {
-    refetch()
-  }
+  const totalChecks = metricsData?.total_checks ?? 0
+  const successfulChecks = metricsData?.successful_checks ?? 0
 
   if (authLoading || (isLoading && !apisData)) {
     return (
-      <div className="space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="h-6 w-36 bg-surface-700 rounded animate-pulse"></div>
-            <div className="h-4 w-48 bg-surface-800 rounded animate-pulse mt-2"></div>
-          </div>
-          <div className="h-9 w-20 bg-surface-700 rounded animate-pulse"></div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="card p-4 animate-pulse">
-              <div className="h-2.5 w-16 bg-surface-700 rounded mb-3"></div>
-              <div className="h-6 w-14 bg-surface-700 rounded"></div>
-            </div>
-          ))}
-        </div>
-
-        <div className="card overflow-hidden h-72">
-          <div className="animate-pulse bg-surface-800 h-full w-full p-4">
-            <div className="h-5 w-28 bg-surface-700 rounded mb-4"></div>
-            <div className="space-y-2">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-7 bg-surface-700 rounded w-full"></div>
-              ))}
-            </div>
+      <div className="space-y-5 py-2">
+        <div className="skeleton h-16 w-full" />
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="skeleton h-[320px] lg:col-span-7" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5">
+            <div className="skeleton h-36" /><div className="skeleton h-36" /><div className="skeleton h-36 sm:col-span-2" />
           </div>
         </div>
+        <div className="skeleton h-72 w-full" />
       </div>
     )
   }
 
   if (isError) {
     const errorMessage = error instanceof Error ? error.message : 'An error occurred while loading your APIs'
-    const isAuthError = errorMessage.includes('401') || errorMessage.includes('Unauthorized') || errorMessage.includes('credentials')
-
+    const isAuthError = /401|Unauthorized|credentials/i.test(errorMessage)
     return (
-      <div className="space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-content-primary">System Overview</h1>
-            <p className="text-xs text-content-tertiary mt-1">Real-time status of all connected services</p>
-          </div>
+      <div className="card mx-auto mt-14 max-w-xl p-10 text-center">
+        <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-danger/10">
+          <AlertCircle className="h-5 w-5 text-danger" />
         </div>
-
-        <div className="bg-danger/5 border border-danger/10 rounded-lg p-8 text-center max-w-lg mx-auto mt-12">
-          <div className="w-10 h-10 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="h-5 w-5 text-danger" />
-          </div>
-          <h3 className="text-sm font-medium text-content-primary">
-            {isAuthError ? 'Session Expired' : 'Failed to Load Intelligence'}
-          </h3>
-          <p className="mt-2 text-xs text-content-tertiary">
-            {isAuthError
-              ? 'Your session may have expired. Please authenticate again.'
-              : errorMessage}
-          </p>
-          <div className="mt-5 flex justify-center gap-2">
-            {isAuthError && (
-              <Link to="/login" className="btn btn-primary text-xs">
-                Sign In
-              </Link>
-            )}
-            <button onClick={() => refetch()} className="btn btn-secondary text-xs">
-              Retry
-            </button>
-          </div>
+        <h1 className="text-xl font-semibold tracking-[-0.03em] text-content-primary">{isAuthError ? 'Session expired' : 'Workspace unavailable'}</h1>
+        <p className="mx-auto mt-2 max-w-md text-sm text-content-tertiary">{isAuthError ? 'Sign in again to continue monitoring your services.' : errorMessage}</p>
+        <div className="mt-6 flex justify-center gap-2">
+          {isAuthError ? <Link to="/login" className="btn btn-primary">Sign in</Link> : null}
+          <button type="button" onClick={() => refetch()} className="btn btn-secondary">Retry</button>
         </div>
       </div>
     )
   }
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-5"
-    >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <motion.div variants={itemVariants}>
-          <h1 className="text-xl font-semibold text-content-primary">System Overview</h1>
-          <p className="text-xs text-content-tertiary mt-0.5">Real-time status of all connected services</p>
-        </motion.div>
-        <motion.div variants={itemVariants} className="flex items-center gap-2">
-          <button
-            onClick={handleRefresh}
-            disabled={isFetching}
-            className="btn btn-secondary flex items-center gap-2 text-xs px-3 py-1.5"
-            title="Refresh data"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{isFetching ? 'Syncing...' : 'Sync'}</span>
+    <motion.div variants={containerVariants} initial="hidden" animate="show" className="space-y-6 pb-2">
+      <motion.header variants={itemVariants} className="flex flex-col gap-5 py-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow">Command centre</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.055em] text-content-primary sm:text-4xl">System overview</h1>
+          <p className="mt-2 max-w-xl text-sm text-content-tertiary">A quiet, real-time view of availability, performance and every monitored service.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => refetch()} disabled={isFetching} className="btn btn-secondary" title="Refresh data">
+            <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
+            {isFetching ? 'Syncing' : 'Sync'}
           </button>
-          <Link to="/apis/new" className="btn btn-primary flex items-center gap-2 text-xs px-3 py-1.5">
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Endpoint</span>
-          </Link>
-        </motion.div>
-      </div>
+          <Link to="/apis/new" className="btn btn-primary"><Plus className="h-4 w-4" />Add endpoint</Link>
+        </div>
+      </motion.header>
 
-      {/* Stats Cards - All data from backend API */}
-      <motion.div variants={containerVariants} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <motion.div variants={itemVariants}>
-          <StatCard
-            title="Total Endpoints"
-            value={totalApis}
-            icon={<Server className="w-4 h-4" />}
-            color="primary"
-          />
-        </motion.div>
-        <motion.div variants={itemVariants}>
-          <StatCard
-            title="Active Endpoints"
-            value={activeApis}
-            icon={<Activity className="w-4 h-4" />}
-            color="success"
-          />
-        </motion.div>
-        <motion.div variants={itemVariants}>
-          <StatCard
-            title="System Availability"
-            value={formatPercentage(avgUptime)}
-            subtitle="Trailing 24 hours"
-            icon={<Clock className="w-4 h-4" />}
-            color={uptimeStatus}
-          />
-        </motion.div>
-        <motion.div variants={itemVariants}>
-          <StatCard
-            title="Avg Latency"
-            value={`${avgResponseTime.toFixed(2)}ms`}
-            subtitle="Global average"
-            icon={<Zap className="w-4 h-4" />}
-            color="primary"
-          />
-        </motion.div>
-      </motion.div>
+      <motion.section variants={containerVariants} className="grid gap-4 lg:grid-cols-12" aria-label="Monitoring summary">
+        <motion.div variants={itemVariants} className="contrast-panel glass-reflection min-h-[320px] p-6 sm:p-8 lg:col-span-7">
+          <div className="relative z-10 flex h-full flex-col justify-between">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400">24 hour availability</p>
+                <div className="mt-3 flex items-end gap-3">
+                  <span className="font-mono text-4xl font-semibold tracking-[-0.07em] sm:text-5xl">{formatPercentage(avgUptime, 1)}</span>
+                  <span className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs text-zinc-200 backdrop-blur-xl">
+                    <span className={`h-1.5 w-1.5 rounded-full ${downApis > 0 ? 'bg-danger-light' : 'bg-success-light'}`} />
+                    {downApis > 0 ? `${downApis} degraded` : 'Nominal'}
+                  </span>
+                </div>
+              </div>
+              <Link to="/apis/new" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-white hover:text-black" aria-label="Add endpoint">
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
 
-      {/* API Table */}
-      <motion.div variants={itemVariants}>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-medium text-content-primary">Monitored Endpoints</h2>
+            <svg className="my-6 h-24 w-full" viewBox="0 0 640 120" fill="none" role="img" aria-label="Stylized availability trend">
+              <path d="M0 84C48 84 58 48 104 48C150 48 163 90 211 90C259 90 273 30 324 30C375 30 390 70 438 70C486 70 501 42 548 42C590 42 607 62 640 62" stroke="rgba(255,255,255,.18)" strokeWidth="14" strokeLinecap="round" />
+              <path d="M0 84C48 84 58 48 104 48C150 48 163 90 211 90C259 90 273 30 324 30C375 30 390 70 438 70C486 70 501 42 548 42C590 42 607 62 640 62" stroke="white" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+
+            <div className="grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
+              <div><p className="text-xs text-zinc-500">Total checks</p><p className="mt-1 font-mono text-lg text-white">{totalChecks}</p></div>
+              <div><p className="text-xs text-zinc-500">Successful</p><p className="mt-1 font-mono text-lg text-white">{successfulChecks}</p></div>
+              <div><p className="text-xs text-zinc-500">Active</p><p className="mt-1 font-mono text-lg text-white">{activeApis}</p></div>
+            </div>
+          </div>
+        </motion.div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5">
+          <motion.div variants={itemVariants}><StatCard title="Endpoints" value={totalApis} subtitle="Connected services" icon={<Server className="h-4 w-4" />} /></motion.div>
+          <motion.div variants={itemVariants}><StatCard title="Active" value={activeApis} subtitle="Currently scheduled" icon={<Activity className="h-4 w-4" />} color="success" /></motion.div>
+          <motion.div variants={itemVariants} className="sm:col-span-2">
+            <StatCard title="Average response" value={`${avgResponseTime.toFixed(0)} ms`} subtitle="Across the trailing 24 hours" icon={<Clock3 className="h-4 w-4" />} />
+          </motion.div>
+        </div>
+      </motion.section>
+
+      <motion.section variants={itemVariants}>
+        <div className="mb-3 flex items-end justify-between gap-4 px-1">
+          <div><p className="eyebrow">Service registry</p><h2 className="mt-1 text-xl font-semibold tracking-[-0.035em] text-content-primary">Monitored endpoints</h2></div>
+          <p className="hidden text-sm text-content-tertiary sm:block">{totalApis} {totalApis === 1 ? 'service' : 'services'}</p>
         </div>
         <ApiTable apis={apis} />
-      </motion.div>
+      </motion.section>
     </motion.div>
   )
 }
-

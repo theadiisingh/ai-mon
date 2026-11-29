@@ -6,101 +6,51 @@ interface StatCardProps {
   value: string | number
   subtitle?: string
   icon?: React.ReactNode
-  trend?: {
-    value: number
-    isPositive: boolean
-  }
+  trend?: { value: number; isPositive: boolean }
   color?: 'primary' | 'success' | 'warning' | 'danger'
 }
 
 export default function StatCard({ title, value, subtitle, icon, trend, color = 'primary' }: StatCardProps) {
-  const [displayValue, setDisplayValue] = useState<string | number>(0)
-  
-  const colorConfig = {
-    primary: {
-      accent: 'text-primary',
-      iconBg: 'bg-primary/10 backdrop-blur-sm border border-primary/10',
-      glow: 'group-hover:shadow-primary/5',
-    },
-    success: {
-      accent: 'text-emerald-500',
-      iconBg: 'bg-emerald-500/10 backdrop-blur-sm border border-emerald-500/10',
-      glow: 'group-hover:shadow-emerald-500/5',
-    },
-    warning: {
-      accent: 'text-amber-500',
-      iconBg: 'bg-amber-500/10 backdrop-blur-sm border border-amber-500/10',
-      glow: 'group-hover:shadow-amber-500/5',
-    },
-    danger: {
-      accent: 'text-red-500',
-      iconBg: 'bg-red-500/10 backdrop-blur-sm border border-red-500/10',
-      glow: 'group-hover:shadow-red-500/5',
-    },
-  }
+  const [displayValue, setDisplayValue] = useState<string | number>(value)
 
-  const config = colorConfig[color]
-
-  // Subtle number animation
   useEffect(() => {
-    const numValue = typeof value === 'number' ? value : parseFloat(String(value).replace(/[^0-9.-]/g, '')) || 0
-    if (!isNaN(numValue) && typeof value === 'number') {
-      const duration = 800
-      const steps = 20
-      const increment = numValue / steps
-      let current = 0
-      
-      const timer = setInterval(() => {
-        current += increment
-        if (current >= numValue) {
-          setDisplayValue(value)
-          clearInterval(timer)
-        } else {
-          setDisplayValue(Math.floor(current))
-        }
-      }, duration / steps)
-      
-      return () => clearInterval(timer)
-    } else {
+    if (typeof value !== 'number' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setDisplayValue(value)
+      return
     }
+    const start = performance.now()
+    const duration = 650
+    let frame = 0
+    const animate = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1)
+      setDisplayValue(Math.round(value * (1 - Math.pow(1 - progress, 3))))
+      if (progress < 1) frame = requestAnimationFrame(animate)
+    }
+    frame = requestAnimationFrame(animate)
+    return () => cancelAnimationFrame(frame)
   }, [value])
 
+  const styles = {
+    primary: { accent: 'text-content-primary', icon: 'bg-primary text-content-inverse' },
+    success: { accent: 'text-success', icon: 'bg-success/10 text-success' },
+    warning: { accent: 'text-warning', icon: 'bg-warning/10 text-warning' },
+    danger: { accent: 'text-danger', icon: 'bg-danger/10 text-danger' },
+  }
+  const style = styles[color]
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-      whileHover={{ y: -2, transition: { duration: 0.15 } }}
-      className={`card card-hover p-4 flex flex-col justify-between group bg-surface-800/40 backdrop-blur-sm ${config.glow}`}
-      style={{
-        boxShadow: '0 4px 24px rgba(0, 0, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.1)',
-      }}
-    >
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <p className="text-2xs font-medium text-content-tertiary uppercase tracking-wider">{title}</p>
-          <div className="flex items-baseline gap-2 mt-1.5">
-            <h3 className="text-2xl font-semibold text-content-primary font-mono-nums tracking-tight">
-              {typeof value === 'number' ? displayValue : value}
-            </h3>
-            {trend && (
-              <p className={`text-xs font-medium font-mono-nums ${trend.isPositive ? 'text-emerald-500' : 'text-red-500'}`}>
-                {trend.isPositive ? '↑' : '↓'} {Math.abs(trend.value)}%
-              </p>
-            )}
-          </div>
-          {subtitle && (
-            <p className="text-xs text-content-tertiary mt-1.5">{subtitle}</p>
-          )}
+    <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} className="card card-hover flex min-h-[146px] h-full flex-col justify-between p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-sm font-semibold text-content-secondary">{title}</p>
+        {icon ? <div className={`flex h-9 w-9 items-center justify-center rounded-full ${style.icon}`}>{icon}</div> : null}
+      </div>
+      <div className="mt-6">
+        <div className="flex items-end gap-2">
+          <p className="stat-value text-2xl text-content-primary sm:text-3xl">{typeof value === 'number' ? displayValue : value}</p>
+          {trend ? <span className={`mb-1 text-xs font-semibold ${trend.isPositive ? 'text-success' : 'text-danger'}`}>{trend.isPositive ? '+' : '-'}{Math.abs(trend.value)}%</span> : null}
         </div>
-        {icon && (
-          <div className={`p-2.5 rounded-md ${config.iconBg}`}>
-            <span className={config.accent}>{icon}</span>
-          </div>
-        )}
+        {subtitle ? <p className="mt-1.5 text-xs text-content-tertiary">{subtitle}</p> : null}
       </div>
     </motion.div>
   )
 }
-

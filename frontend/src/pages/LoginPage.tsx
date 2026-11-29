@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../hooks/useAuth'
 import { motion } from 'framer-motion'
-import { Shield, AlertTriangle, Activity } from 'lucide-react'
+import { AlertTriangle, LoaderCircle, LogIn } from 'lucide-react'
+import { useAuth } from '../hooks/useAuth'
+import AuthShell from '../components/layout/AuthShell'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -11,132 +12,28 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    try {
-      await login(email, password)
-      window.location.href = '/dashboard'
-    } catch (err: any) {
-      const errorMessage = err.message || 'Invalid credentials'
-      setError(errorMessage)
-    } finally {
-      setLoading(false)
-    }
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault(); setError(''); setLoading(true)
+    try { await login(email, password); window.location.href = '/dashboard' }
+    catch (err: any) { setError(err.message || 'Invalid credentials') }
+    finally { setLoading(false) }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
-      {/* Enterprise gradient background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-[#070B10] via-[#0B0F14] to-[#0F1622] -z-10" />
-      <div className="fixed inset-0 bg-[url('data:image/svg+xml,%3Csvg viewBox=%220 0 256 256%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noise%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noise)%22 opacity=%220.03%22/%3E%3C/svg%3E')] opacity-40 -z-10" />
-      
-      {/* Accent orbs */}
-      <div className="absolute top-1/3 left-1/4 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/3 right-1/4 w-[400px] h-[400px] bg-emerald-500/5 rounded-full blur-[100px] pointer-events-none" />
-      
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-        className="w-full max-w-sm relative z-10"
-      >
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/5 rounded-xl flex items-center justify-center mx-auto mb-4 border border-primary/10">
-            <Shield className="w-6 h-6 text-primary" />
-          </div>
-          <h1 className="text-xl font-semibold text-content-primary">Welcome Back</h1>
-          <p className="text-sm text-content-tertiary mt-2">Sign in to your monitoring dashboard</p>
-        </div>
-
-        <div className="bg-[#11161D]/80 backdrop-blur-xl rounded-xl border border-white/5 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.3)]">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm flex items-center gap-2"
-              >
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                {error}
-              </motion.div>
-            )}
-
-            <div>
-              <label htmlFor="email" className="label">
-                Email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="input bg-surface-800/50"
-                placeholder="operator@company.com"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="password" className="label !mb-0">
-                  Password
-                </label>
-              </div>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="input bg-surface-800/50"
-                placeholder="••••••••"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn-primary w-full py-2.5 text-sm mt-6"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Signing in...
-                </span>
-              ) : (
-                'Sign In'
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 pt-5 border-t border-white/5 text-center">
-            <p className="text-sm text-content-tertiary">
-              Don't have an account?{' '}
-              <Link to="/register" className="text-primary hover:text-primary-light font-medium transition-colors duration-150">
-                Request Access
-              </Link>
-            </p>
-          </div>
-        </div>
-
-        {/* Footer brand */}
-        <div className="mt-8 flex items-center justify-center gap-2 text-content-tertiary">
-          <Activity className="w-4 h-4" />
-          <span className="text-xs">AI MON • Intelligent Monitoring</span>
-        </div>
-      </motion.div>
-    </div>
+    <AuthShell title="Welcome back" subtitle="Sign in to open your live monitoring workspace.">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error ? (
+          <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-2.5 rounded-xl border border-danger/20 bg-danger/10 p-3 text-sm text-danger">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}
+          </motion.div>
+        ) : null}
+        <div><label htmlFor="email" className="label">Email address</label><input id="email" name="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="input" placeholder="you@company.com" /></div>
+        <div><label htmlFor="password" className="label">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="input" placeholder="••••••••" /></div>
+        <button type="submit" disabled={loading} className="btn btn-primary mt-2 w-full py-3">
+          {loading ? <><LoaderCircle className="h-4 w-4 animate-spin" />Signing in</> : <><LogIn className="h-4 w-4" />Sign in</>}
+        </button>
+      </form>
+      <p className="mt-7 text-center text-sm text-content-tertiary">New to AI MON? <Link to="/register" className="font-semibold text-content-primary underline decoration-border/30 underline-offset-4 hover:decoration-border/80">Create an account</Link></p>
+    </AuthShell>
   )
 }
-

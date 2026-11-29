@@ -17,8 +17,11 @@ function App() {
   // Show loading spinner while checking authentication
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <div className="app-stage flex min-h-screen items-center justify-center">
+        <div className="liquid-glass flex items-center gap-3 rounded-full px-5 py-3 text-sm font-semibold text-content-secondary">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-content-tertiary/30 border-t-content-primary" />
+          Opening workspace
+        </div>
       </div>
     )
   }

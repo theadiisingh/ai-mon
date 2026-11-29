@@ -8,6 +8,9 @@ import { MetricsProvider } from './context/MetricsContext'
 import { WebSocketProvider } from './context/WebSocketContext'
 import './styles/globals.css'
 
+const savedTheme = localStorage.getItem('aimon-theme')
+document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light'
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

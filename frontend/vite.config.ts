@@ -1,17 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import history from 'connect-history-api-fallback'
-
-// Custom plugin to handle history API fallback
-const historyApiFallback = () => ({
-  name: 'history-api-fallback',
-  configureServer(server) {
-    server.middlewares.use(history())
-  },
-})
 
 export default defineConfig({
-  plugins: [react(), historyApiFallback()],
+  plugins: [react()],
   resolve: {
     alias: {
       '@': '/src',

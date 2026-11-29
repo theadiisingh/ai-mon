@@ -4,6 +4,7 @@ API Endpoint Pydantic schemas for request/response validation.
 import json
 import ipaddress
 import enum
+import socket
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
@@ -29,6 +30,9 @@ def validate_url_for_ssrf(url: str) -> str:
     
     parsed = urlparse(url)
     hostname = parsed.hostname
+
+    if parsed.scheme.lower() not in ("http", "https"):
+        raise ValueError("URL must use http or https")
     
     if not hostname:
         raise ValueError("Invalid URL: no hostname provided")
@@ -36,36 +40,33 @@ def validate_url_for_ssrf(url: str) -> str:
     # Block localhost variants
     localhost_names = ('localhost', '127.0.0.1', '::1', '0.0.0.0')
     if hostname.lower() in localhost_names or hostname == '::':
+        if settings.is_development:
+            # Local endpoints are useful when developing and testing multiple
+            # services on the same machine. Production remains fail-closed.
+            return url
         raise ValueError("URL cannot point to localhost or internal addresses")
     
-    # Block private IP ranges
+    # Resolve every address returned for the host. Checking all results avoids
+    # allowing a hostname that resolves to both public and internal addresses.
     try:
-        ip = ipaddress.gethostbyname(hostname)
-        ip_obj = ipaddress.ip_address(ip)
-        
-        # Block private addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
-        if ip_obj.is_private:
-            raise ValueError("URL cannot point to private network addresses")
-        
-        # Block loopback
-        if ip_obj.is_loopback:
-            raise ValueError("URL cannot point to loopback addresses")
-        
-        # Block link-local
-        if ip_obj.is_link_local:
-            raise ValueError("URL cannot point to link-local addresses")
-        
-        # Block multicast
-        if ip_obj.is_multicast:
-            raise ValueError("URL cannot point to multicast addresses")
-        
-        # Block reserved addresses
-        if ip_obj.is_reserved:
-            raise ValueError("URL cannot point to reserved addresses")
-            
-    except ipaddress.AddressValueError:
-        # DNS resolution failed - could be an invalid hostname
-        # Allow it but warn
+        addresses = {
+            result[4][0]
+            for result in socket.getaddrinfo(hostname, parsed.port or 443, type=socket.SOCK_STREAM)
+        }
+        for address in addresses:
+            ip_obj = ipaddress.ip_address(address)
+            if (
+                ip_obj.is_private
+                or ip_obj.is_loopback
+                or ip_obj.is_link_local
+                or ip_obj.is_multicast
+                or ip_obj.is_reserved
+                or ip_obj.is_unspecified
+            ):
+                raise ValueError("URL cannot point to private or internal network addresses")
+    except socket.gaierror:
+        # Allow temporarily unresolvable public hostnames. The health check will
+        # record the DNS failure and retry on the next monitoring interval.
         pass
     
     return url

@@ -166,7 +166,7 @@ export default function ApiDetailPage() {
         </div>
         <h3 className="text-sm font-medium text-content-primary mb-1">Endpoint Not Found</h3>
         <p className="text-xs text-content-secondary mb-5">The API endpoint you are looking for might have been deleted.</p>
-        <button onClick={() => navigate('/dashboard')} className="btn btn-primary text-xs">Return to Dashboard</button>
+        <button type="button" onClick={() => navigate('/dashboard')} className="btn btn-primary text-xs">Return to Dashboard</button>
       </div>
     )
   }
@@ -203,14 +203,14 @@ export default function ApiDetailPage() {
       {/* Header */}
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-5 border-b border-border">
         <div>
-          <div className="flex items-center text-xs text-content-secondary mb-3">
-            <button onClick={() => navigate('/dashboard')} className="hover:text-content-primary transition-colors">Dashboard</button>
+          <div className="mb-3 flex items-center text-sm text-content-secondary">
+            <button type="button" onClick={() => navigate('/dashboard')} className="hover:text-content-primary transition-colors">Dashboard</button>
             <ChevronRight className="w-3.5 h-3.5 mx-1 text-content-tertiary" />
             <span className="text-content-primary truncate max-w-[200px]">{api.name}</span>
           </div>
           <div className="flex items-center flex-wrap gap-2">
-            <h1 className="text-lg font-semibold text-content-primary">{api.name}</h1>
-            <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${methodColors[api.method] || 'bg-surface-700 text-surface-400 border-surface-600'}`}>
+            <h1 className="text-2xl font-semibold tracking-[-0.045em] text-content-primary">{api.name}</h1>
+            <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${methodColors[api.method] || 'bg-surface-700 text-surface-400 border-surface-600'}`}>
               {api.method}
             </span>
             <span className="flex items-center text-xs">
@@ -225,12 +225,13 @@ export default function ApiDetailPage() {
               </span>
             </span>
           </div>
-          <div className="flex items-center mt-2 p-2 bg-surface-800 border border-border rounded inline-flex max-w-full">
-            <code className="text-xs font-mono text-content-secondary truncate">{api.url}</code>
+          <div className="mt-3 inline-flex max-w-full items-center rounded-full border border-border/10 bg-surface-800/40 px-3.5 py-2">
+            <code className="truncate font-mono text-xs text-content-secondary">{api.url}</code>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => toggleMutation.mutate()}
             className="btn btn-secondary flex items-center gap-2 text-xs px-3 py-1.5"
           >
@@ -241,6 +242,7 @@ export default function ApiDetailPage() {
             )}
           </button>
           <button
+            type="button"
             onClick={() => {
               if (window.confirm('Are you sure you want to delete this endpoint?')) {
                 deleteMutation.mutate()

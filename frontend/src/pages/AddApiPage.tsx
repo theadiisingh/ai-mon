@@ -5,6 +5,22 @@ import { HttpMethod } from '../types/api'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Save, AlertCircle } from 'lucide-react'
 
+function getSubmissionError(error: any): string {
+  if (error instanceof SyntaxError) {
+    return 'Headers must be valid JSON, for example: { "Authorization": "Bearer token" }'
+  }
+
+  const detail = error.response?.data?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    return detail
+      .map((item) => item?.msg || String(item))
+      .join('. ')
+  }
+
+  return error.message || 'Failed to create API endpoint'
+}
+
 export default function AddApiPage() {
   const navigate = useNavigate()
   const [formData, setFormData] = useState({
@@ -54,7 +70,7 @@ export default function AddApiPage() {
 
       navigate('/dashboard')
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to create API endpoint')
+      setError(getSubmissionError(err))
     } finally {
       setIsSubmitting(false)
     }
@@ -65,26 +81,27 @@ export default function AddApiPage() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="max-w-2xl mx-auto"
+      className="mx-auto max-w-3xl pb-3"
     >
-      <div className="mb-6">
+      <div className="mb-7 pt-2">
         <button 
           onClick={() => navigate('/dashboard')} 
-          className="flex items-center text-xs font-medium text-content-tertiary hover:text-content-secondary transition-colors duration-150 mb-3"
+          className="mb-4 inline-flex items-center gap-1 rounded-full border border-border/10 bg-surface-800/40 px-3 py-1.5 text-xs font-semibold text-content-tertiary transition-colors duration-150 hover:text-content-primary"
         >
-          <ArrowLeft className="w-3.5 h-3.5 mr-1" /> 
+          <ArrowLeft className="h-3.5 w-3.5" />
           Back to Dashboard
         </button>
-        <h1 className="text-xl font-semibold text-content-primary">Add New Endpoint</h1>
-        <p className="text-sm text-content-tertiary mt-1">Configure a new API endpoint for active monitoring</p>
+        <p className="eyebrow">Service registry</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.055em] text-content-primary">Add a new endpoint</h1>
+        <p className="mt-2 text-sm text-content-tertiary">Configure a service for continuous active monitoring.</p>
       </div>
 
-      <div className="card" style={{ boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)' }}>
-        <div className="px-5 py-4 border-b border-white/5">
-          <h2 className="text-sm font-medium text-content-primary">Endpoint Configuration</h2>
-          <p className="text-xs text-content-tertiary mt-0.5">Provide the basic details for your API.</p>
+      <div className="card overflow-hidden">
+        <div className="border-b border-border/10 px-6 py-5">
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-content-primary">Endpoint configuration</h2>
+          <p className="mt-1 text-sm text-content-tertiary">Connection, cadence and expected response.</p>
         </div>
-        <div className="p-5">
+        <div className="p-6 sm:p-7">
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <motion.div
@@ -109,6 +126,9 @@ export default function AddApiPage() {
                 className="input bg-surface-800/50"
                 placeholder="e.g. Production Payment API"
               />
+              <p className="mt-1.5 text-xs text-content-tertiary">
+                HTTP/HTTPS URLs are supported. Localhost is allowed in development mode.
+              </p>
             </div>
 
             <div>
@@ -178,7 +198,7 @@ export default function AddApiPage() {
                     <span className="text-content-tertiary text-xs">sec</span>
                   </div>
                 </div>
-                <p className="mt-1 text-[10px] text-content-tertiary">Min: 60s, Max: 3600s (1 hour)</p>
+                <p className="mt-1 text-xs text-content-tertiary">Min: 60s, Max: 3600s (1 hour)</p>
               </div>
 
               <div>
@@ -199,7 +219,7 @@ export default function AddApiPage() {
                     <span className="text-content-tertiary text-xs">sec</span>
                   </div>
                 </div>
-                <p className="mt-1 text-[10px] text-content-tertiary">Max: 30 seconds</p>
+                <p className="mt-1 text-xs text-content-tertiary">Max: 30 seconds</p>
               </div>
             </div>
 
@@ -214,7 +234,7 @@ export default function AddApiPage() {
                 rows={3}
                 placeholder='{ "Authorization": "Bearer token" }'
               />
-              <p className="mt-1.5 text-[10px] text-content-tertiary">Optional. Enter headers as valid JSON.</p>
+              <p className="mt-1.5 text-xs text-content-tertiary">Optional. Enter headers as valid JSON.</p>
             </div>
 
             <div className="flex justify-end gap-3 pt-4 border-t border-white/5 mt-6">

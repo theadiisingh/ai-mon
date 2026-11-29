@@ -40,6 +40,12 @@ slowapi==0.1.9
 # CORS
 starlette==0.35.1
 
+# Email
+aiosmtplib==3.0.1
+
+# Monitoring scheduler
+APScheduler==3.10.4
+
 # Utilities
 python-dotenv==1.0.0
 python-dateutil==2.8.2
